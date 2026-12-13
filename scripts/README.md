@@ -16,7 +16,7 @@ Subcommands:
 
 | Subcommand | What it does |
 |---|---|
-| `run [--name N] -- CMD [args]` | Create a session running `CMD` (with `--name`, attach if `N` exists) |
+| `run [--name N] [-- CMD [args]]` | Create a session running `CMD`, or your login shell without one (with `--name`, attach if `N` exists) |
 | `list` | List sessions |
 | `resume [--session ID \| --name N]` | Attach the most recent session, or a specific one (`--name` attaches or creates) |
 | `forward [--session ID \| --name N] -L ...` | Forward ports only, without a terminal (`tezzer -N`) |
@@ -44,7 +44,7 @@ Environment variables: `TEZZER_CLIENT` / `TEZZER_SERVER` (binary paths),
 
 `<ssh-target>` is any host that `ssh(1)` understands (a hostname or a `Host`
 alias from your SSH config). Run `tezzer-ssh --help` for full usage, and see the
-[README](../README.md#tezzer-ssh-wrapper) for details.
+[usage guide](../docs/usage.md#tezzer-ssh-wrapper) for details.
 
 ## `e2e-docker.sh`
 

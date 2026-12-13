@@ -11,13 +11,16 @@ package main
 // クライアントの既存 reconnect 機構で自動復旧する。
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/kuriyama/tezzer/internal/session"
 )
@@ -34,6 +37,14 @@ var selfExecutable = resolveSelfExecutable()
 // 解放して err を返し、呼び出し元は通常運転を継続できる。
 func performHandover(mgr *session.Manager) error {
 	exe := selfExecutable
+
+	// 引き継ぎ状態の形式が違うバイナリへ exec すると、新プロセスは復元できないうえ、
+	// 継承させた PTY・UDP ソケットの fd が閉じられずに残る（旧セッションのシェルが
+	// 見えないまま生き残り、--udp-port では bind に失敗して終了する）。exec する前、
+	// 状態を書き出す前（ロックを取る前）に新バイナリの形式を確かめ、違えば中止する。
+	if err := checkHandoverCompat(exe, session.HandoverVersion); err != nil {
+		return err
+	}
 
 	// 状態ファイルは tmpfs（XDG_RUNTIME_DIR）優先。作成後すぐ unlink して fd だけで持つ。
 	dir := os.Getenv("XDG_RUNTIME_DIR")
@@ -101,4 +112,28 @@ func resolveSelfExecutable() string {
 	// 解決するため exec できる（アップグレードにはならないが、handover 自体は
 	// 旧バイナリの再実行として完遂できる）。
 	return "/proc/self/exe"
+}
+
+// handoverCheckTimeout は新バイナリへの -handover-version 問い合わせの上限。
+const handoverCheckTimeout = 5 * time.Second
+
+// checkHandoverCompat は exe を -handover-version 付きで実行し、引き継ぎ状態の形式が
+// want と一致するかを確かめる。-handover-version を知らない旧版（フラグエラーで終了する）、
+// 実行できない、応答が読めない、形式が違う、のいずれも中止理由としてエラーを返す。
+// エラー文はそのまま "handover failed, continuing without restart: ..." としてログに出る。
+func checkHandoverCompat(exe string, want int) error {
+	ctx, cancel := context.WithTimeout(context.Background(), handoverCheckTimeout)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, exe, "-handover-version").Output()
+	if err != nil {
+		return fmt.Errorf("%s did not report its handover format (%v); it may predate this check. Restart tezzerd instead (sessions will be lost)", exe, err)
+	}
+	got, err := strconv.Atoi(strings.TrimSpace(string(out)))
+	if err != nil {
+		return fmt.Errorf("%s reported an unreadable handover format %q. Restart tezzerd instead (sessions will be lost)", exe, strings.TrimSpace(string(out)))
+	}
+	if got != want {
+		return fmt.Errorf("%s uses handover format %d, the running tezzerd uses %d. Restart tezzerd instead (sessions will be lost)", exe, got, want)
+	}
+	return nil
 }

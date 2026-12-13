@@ -35,10 +35,15 @@ func main() {
 	checkNAT := flag.Bool("check-nat", false, "run a one-shot NAT diagnosis (mapping behavior, port preservation) and exit")
 	stunServer2 := flag.String("stun-server2", "stun.cloudflare.com:3478", "second STUN server for -check-nat (mapping comparison needs two servers)")
 	showVersion := flag.Bool("version", false, "print version and build information and exit")
+	handoverVersion := flag.Bool("handover-version", false, "print the zero-downtime restart (SIGUSR2) state format version and exit; a running tezzerd checks it before re-executing a new binary")
 	flag.Parse()
 
 	if *showVersion {
 		fmt.Println(version.String("tezzerd"))
+		return
+	}
+	if *handoverVersion {
+		fmt.Println(session.HandoverVersion)
 		return
 	}
 

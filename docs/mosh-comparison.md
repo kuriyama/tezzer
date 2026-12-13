@@ -98,7 +98,7 @@ Honesty requires the other column:
 | Detach / reattach | yes, from any client | no (session bound to client) |
 | Multiple clients per session | yes | no |
 | Transport stats (RTT, loss, …) | yes (`-info`, `-stats -json`) | lag indicator only |
-| Transport | QUIC (UDP), AES-256-GCM, mTLS pinned via SSH | SSP (UDP), AES-128-OCB, key via SSH |
+| Transport | QUIC (UDP), TLS 1.3, mTLS pinned via SSH | SSP (UDP), AES-128-OCB, key via SSH |
 | Server ports | one UDP port per server (or per session), NAT traversal via STUN | UDP 60000–61000 range by default |
 | Maturity | pre-1.0 | stable since 2012 |
 
@@ -110,7 +110,7 @@ Honesty requires the other column:
   is the better tool, and tezzer will not replicate it.
 - You want **sessions you can pick up from any machine** without remote
   tmux → tezzer (see the
-  [workflow in the README](../README.md#do-you-still-need-a-remote-multiplexer)).
+  [workflow in the README](../README.md#working-without-a-remote-multiplexer)).
 - You leave **long-running AI agents or builds** on remote hosts and want
   their attention signals (bell, OSC 9 notifications) to reach your local
   terminal → tezzer forwards them verbatim (see the

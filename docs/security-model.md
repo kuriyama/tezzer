@@ -122,6 +122,33 @@ its own machine.
   connections per port; the server logs each accepted connection and the
   client it is relayed to.
 
+## SSH agent forwarding (`-A`)
+
+`tezzer -A` gives the session a `$SSH_AUTH_SOCK` served by `tezzerd`; each
+agent request is relayed over QUIC to an attached client that also passed
+`-A`, which connects to its local agent. tezzer relays the bytes and does not
+parse the agent protocol.
+
+- **Off by default.** As with `ssh`, your agent is not offered to a remote host
+  unless you ask. A session created without `-A` cannot have it added later,
+  and `tezzerd --no-agent-forwarding` disables it server-wide.
+- **Trust boundary.** Anyone holding K controls the PTY and, while an `-A`
+  client is attached, can ask your agent to sign — and so reach every host
+  your keys can, not only this server. That is the exposure `ssh -A` has, and
+  it is why `-A` is opt-in. The socket lives in a 0700 directory
+  of the server user, so other non-root users cannot reach it. OpenSSH's
+  warning still applies: a root user on the server can use the socket while
+  you are attached. Do not use `-A` on hosts whose administrators you do not
+  trust.
+- **The relay follows the last `-A` client, silently.** If several `-A`
+  clients are attached, the one that attached last serves the requests, and
+  the switch is not announced. Attaching to one session from machines with
+  different agents (for example, a work and a personal laptop) changes which
+  keys sign inside the session; check with `ssh-add -l` after reattaching.
+- **No client, no agent.** While no `-A` client is attached, connections to
+  the socket are closed immediately. Each relayed request is logged
+  server-side.
+
 ## The QUIC listen port — pre-auth traffic exists
 
 The UDP/QUIC port accepts unauthenticated packets before the handshake completes

@@ -496,7 +496,7 @@ func run(o runOptions) (int, error) {
 		if o.readOnly {
 			mode = " [read-only]"
 		}
-		client.initialStatusMsg = fmt.Sprintf("[Tezzer] Session: %s%s | Use %s i for help", actualSessionID, mode, escapeKeyDisplay(o.escapeByte))
+		client.initialStatusMsg = fmt.Sprintf("[Tezzer] Session: %s%s | Use %s h for help", actualSessionID, mode, escapeKeyDisplay(o.escapeByte))
 	}
 
 	// Set terminal to raw mode（-N は端末を触らない）

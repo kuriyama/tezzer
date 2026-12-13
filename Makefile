@@ -24,7 +24,7 @@ STRIP := -s -w
 MODULE := $(shell go list -m)
 LDFLAGS := $(STRIP) -X $(MODULE)/internal/version.Version=$(VERSION) -X $(MODULE)/internal/version.GitCommit=$(GIT_COMMIT)$(GIT_DIRTY) -X $(MODULE)/internal/version.BuildTime=$(BUILD_TIME)
 
-.PHONY: build dist test test-race vet fmt fmt-check ci ci-nightly e2e e2e-docker test-chaos deadcode dupl vulncheck clean install
+.PHONY: build dist test test-race vet fmt fmt-check ci ci-nightly e2e e2e-docker test-tezzer-ssh-bash32 test-chaos deadcode dupl vulncheck clean install
 
 build:
 	go build -ldflags "$(LDFLAGS)" -o bin/tezzerd ./cmd/tezzerd
@@ -90,6 +90,19 @@ e2e:
 # 保険。1 シナリオ 40〜50 秒。CI には入れない。DOCKER 変数で docker コマンドを上書き可能。
 e2e-docker:
 	./scripts/e2e-docker.sh
+
+# test-tezzer-ssh-bash32 は scripts/tezzer-ssh の引数組み立てテスト（cmd/tezzer の
+# TestTezzerSSHArgs。make test でもホストの bash で走る）を、macOS 標準の bash 3.2 で
+# 実行する。3.2 は set -u 下の空配列展開などで挙動が違うため。静的なテストバイナリを
+# host でビルドし、bash:3.2 コンテナで実行する（コンテナ内に Go 不要）。手動用・CI 外。
+# DOCKER 変数で docker コマンドを上書き可能（例: make test-tezzer-ssh-bash32 DOCKER=udocker）。
+DOCKER ?= docker
+test-tezzer-ssh-bash32:
+	@tmp="$$(mktemp -d)"; trap 'rm -rf "$$tmp"' EXIT; \
+	CGO_ENABLED=0 go test -c -o "$$tmp/tezzer.test" ./cmd/tezzer && \
+	$(DOCKER) run --rm -v "$$tmp:/t:ro" -v "$(CURDIR)/scripts:/s:ro" \
+		-e TEZZER_SSH_TEST_BASH=bash -e TEZZER_SSH_TEST_SCRIPT=/s/tezzer-ssh \
+		bash:3.2 /t/tezzer.test -test.run '^TestTezzerSSH' -test.v
 
 # test-chaos は qtransport（quic-go）を実 UDP ソケット + chaosRelay（実プロキシ、
 # internal/qtransport/chaos_relay_test.go）経由で動かし、ランダムな loss/dup/delay 下で

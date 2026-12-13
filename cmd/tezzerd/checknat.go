@@ -46,7 +46,8 @@ func runCheckNAT(serverA, serverB string, ipv4Only bool) int {
 
 	fmt.Println("Note: results reflect the outermost NAT on the path; stacked NATs (e.g. CGN)")
 	fmt.Println("      cannot be distinguished. Mapping behavior is a property of the NAT device,")
-	fmt.Println("      so it applies to tezzer's QUIC ports as well.")
+	fmt.Println("      so it applies to tezzer's QUIC ports as well. Filtering (whether")
+	fmt.Println("      unsolicited inbound packets are accepted) is not tested.")
 	if !diagnosed {
 		return 1
 	}
@@ -90,8 +91,14 @@ func checkNATFamily(network, label, serverA, serverB string) bool {
 	fmt.Printf("  port-preserving: %s (local %d -> mapped %d)\n", preserving, res.LocalPort, res.MappedA.Port)
 
 	if res.PortPreserving() {
-		fmt.Printf("  verdict:         direct QUIC from outside should work\n")
-		fmt.Printf("                   (tezzer advertises public IP + QUIC listen port).\n")
+		// mapping 上は可能でも、filtering（未知の相手からの初回パケットを通すか）は
+		// ここでは判定できない。tezzer は hole punch しないので、家庭用ルーターに多い
+		// address/port-dependent filtering では外から届かない。
+		fmt.Printf("  verdict:         mapping allows direct QUIC from outside (tezzer advertises\n")
+		fmt.Printf("                   public IP + QUIC listen port), but whether the NAT accepts\n")
+		fmt.Printf("                   unsolicited packets is not tested; many routers drop them.\n")
+		fmt.Printf("                   If clients outside the LAN cannot connect, use a fixed port\n")
+		fmt.Printf("                   (-udp-port) with router port forwarding.\n")
 	} else {
 		fmt.Printf("  verdict:         cone NAT but not port-preserving: the advertised candidate\n")
 		fmt.Printf("                   (public IP + listen port) will not match the actual mapping.\n")

@@ -13,6 +13,7 @@
 #   tezzer-ssh example-host run -- screen -RxU
 #   tezzer-ssh example-host run --ipv4-only -- screen -RxU
 #   tezzer-ssh example-host run --name work -- zsh
+#   tezzer-ssh example-host run --name work
 #   tezzer-ssh example-host list
 #   tezzer-ssh example-host resume
 #   tezzer-ssh example-host resume --session eQAJHANNIhFVZQ5lSKr0GQ
@@ -40,7 +41,8 @@ Arguments:
   <subcommand>  One of: run, list, resume, forward, info, kill, wait, peek, version
 
 Subcommands:
-  run     Run a new tezzer session: tezzer-ssh HOST run [opts] -- CMD [args]
+  run     Run a new tezzer session: tezzer-ssh HOST run [opts] [-- CMD [args]]
+          Without a command, the session runs your login shell (as ssh does)
           Example: tezzer-ssh example-host run --ipv4-only -- screen -RxU
           With --name <name>, attach if the named session exists, else create it
   list    List all tezzer sessions
@@ -120,10 +122,6 @@ if [ "$SUBCOMMAND" = "run" ]; then
         fi
         shift
     done
-    if [ ${#CMD_ARGS[@]} -eq 0 ]; then
-        echo "Error: 'run' subcommand requires a command after '--'" >&2
-        exit 1
-    fi
 else
     TEZZER_OPTS=("$@")
 fi
@@ -247,9 +245,15 @@ case "$SUBCOMMAND" in
     run)
         TEZZER_ARGS=()
         [ ${#TEZZER_OPTS[@]} -gt 0 ] && TEZZER_ARGS+=("${TEZZER_OPTS[@]}")
-        TEZZER_ARGS+=(-cmd "${CMD_ARGS[0]}" --)
-        [ ${#CMD_ARGS[@]} -gt 1 ] && TEZZER_ARGS+=("${CMD_ARGS[@]:1}")
-        $TEZZER_CLIENT "${TEZZER_ARGS[@]}"
+        # コマンド省略時は -cmd を渡さず、クライアント既定（サーバ側のログインシェル）に任せる
+        if [ ${#CMD_ARGS[@]} -gt 0 ]; then
+            TEZZER_ARGS+=(-cmd "${CMD_ARGS[0]}" --)
+            if [ ${#CMD_ARGS[@]} -gt 1 ]; then
+                TEZZER_ARGS+=("${CMD_ARGS[@]:1}")
+            fi
+        fi
+        # 空配列の "${A[@]}" は bash 3.2（macOS 標準）の set -u で unbound 扱いになるため
+        $TEZZER_CLIENT ${TEZZER_ARGS[@]+"${TEZZER_ARGS[@]}"}
         ;;
     list)
         TEZZER_ARGS=(-list)

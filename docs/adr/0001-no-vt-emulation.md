@@ -21,8 +21,10 @@ hashing, and Unicode width calculation (including East Asian Width).
   xterm), and Unicode width handling is terminal-dependent and hard to get right.
   Partial implementations tend to produce rendering glitches.
 - **Lessons from similar tools.** mosh embeds a VT engine and has many reported
-  interaction problems with tmux/screen; EternalTerminal has reports of unbounded
-  buffer growth. Both stem from trying to hold "correct" screen state.
+  interaction problems with tmux/screen, which we read as a cost of keeping its
+  own model of the screen. EternalTerminal, which does not emulate a terminal,
+  has reports of unbounded buffer growth — a reminder to keep buffers bounded
+  ([ADR 0002](0002-no-disk-persistence.md)).
 - **SSH compatibility.** Raw SSH keeps no VT state and restores no screen; it
   just forwards PTY output. Matching that behavior gives the same compatibility
   and predictability.

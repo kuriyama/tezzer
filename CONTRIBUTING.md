@@ -28,6 +28,7 @@ make ci-nightly     # race detector + a longer randomized simulation
 make test-sim       # the randomized simulation, many seeds (TEZZER_SIM_ITER=N)
 make e2e            # real-binary + pty end-to-end smoke (manual)
 make e2e-docker     # sleep-recovery scenario under rootless docker (manual)
+make test-tezzer-ssh-bash32  # tezzer-ssh argument tests under bash 3.2, as on macOS (manual, docker)
 ```
 
 CI runs `make ci` on every push and pull request, and `make ci-nightly` on a

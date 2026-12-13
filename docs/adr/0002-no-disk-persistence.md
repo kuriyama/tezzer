@@ -42,3 +42,25 @@ A server restart loses sessions; rely on systemd (or similar) to auto-restart
 the daemon, and run tmux/screen inside tezzer for a second persistence layer.
 In exchange, memory use is predictable and there is no disk I/O or corruption
 risk.
+
+## Updates
+
+- **Planned restarts keep sessions.** Since this decision, `tezzerd` gained a
+  zero-downtime restart: on `SIGUSR2` it re-execs itself and hands over PTYs,
+  output buffers, and connection state to the new binary (see
+  [deployment](../deployment.md#restarts-and-what-survives-them)). The state
+  passes through an unlinked temporary file (in `$XDG_RUNTIME_DIR` when set)
+  only for the duration of the exec; nothing is kept on disk, and an exit,
+  crash, or host reboot still loses sessions.
+- **OSC sequences are replayed.** The ring buffer replays raw output, OSC
+  sequences included; not replaying them was not implemented. A notification
+  or an OSC 52 clipboard write still in the buffer can take effect again when
+  a client reattaches. This is a gap between the decision above and the
+  implementation, found later; the original intent has not been withdrawn,
+  and how replay should treat sequences with side effects is undecided.
+  Filtering them would mean interpreting the output stream, which
+  [ADR 0001](0001-no-vt-emulation.md) avoids.
+- **tmux/screen as a second layer under systemd.** A multiplexer server started
+  from inside a tezzer session shares the `tezzerd` unit's cgroup and is
+  killed when the unit stops (see
+  [deployment](../deployment.md#restarts-and-what-survives-them)).

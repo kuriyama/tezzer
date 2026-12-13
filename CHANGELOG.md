@@ -8,6 +8,39 @@ once it reaches a 1.0 release.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-13
+
+### Added
+
+- Before a zero-downtime restart (`SIGUSR2`), `tezzerd` runs the new binary
+  with the new `-handover-version` flag and checks that it can read the
+  handed-over state. If not, it logs `handover failed, continuing without
+  restart: ...` and keeps running with all sessions. Restarting into a binary
+  with a different state format used to lose the sessions, leave their shells
+  running unreachable, and, with `--udp-port`, make the new `tezzerd` exit.
+  The check is done by the `tezzerd` that receives the signal, so it protects
+  restarts from this version on.
+
+### Changed
+
+- `tezzer-ssh HOST run` no longer requires a command after `--`. Without one,
+  the session runs your login shell on the server, as `ssh` does, so
+  `tezzer-ssh HOST run --name work` creates (or attaches to) a named session
+  with your shell. It used to fail with an error.
+- The README is reorganized as an introduction. The command reference, port
+  forwarding, and running `tezzerd` (network requirements, systemd,
+  zero-downtime restarts, logs) moved to `docs/usage.md`,
+  `docs/port-forwarding.md`, and `docs/deployment.md`.
+- `tezzerd --check-nat` no longer says that direct QUIC from outside "should
+  work" for a port-preserving cone NAT. It only checks how the NAT maps ports,
+  not whether it accepts unsolicited packets, which many routers do not; the
+  verdict now says so and points to a fixed port with router port forwarding.
+
+### Fixed
+
+- The banner shown on attach says `Use Ctrl-^ h for help`. It pointed to
+  `Ctrl-^ i`, which shows the connection status.
+
 ## [0.3.0] - 2026-11-24
 
 ### Added
